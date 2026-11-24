@@ -1,0 +1,4 @@
+src/mp163/__pycache__
+tests/__pycache__
+mlruns/
+app/__pycache__

@@ -1,0 +1,56 @@
+group_id: "G123"
+problem_id: "MP163"
+
+data_issues:
+  leaking_column:
+    present: false
+    column: null
+  unit_mixup:
+    present: false
+    column: null
+    group_value: null
+    factor: null
+  sentinel_value:
+    present: false
+    column: null
+    value: null
+    count: null
+  duplicate_rows:
+    present: true
+    count: 57
+  stuck_sensor:
+    present: false
+    column: null
+    start_date: null
+    end_date: null
+  target_typos:
+    present: true
+    count: 15
+  spelling_variants:
+    present: true
+    column: "connection"
+    true_levels: 3
+
+tracking:
+  experiment_name: "mp163_jaipur_electricity"
+  best_run_id: "75c97a0295b747ecbb3a6532c2caa17c"
+  registered_model_name: "mp163_units_regressor"
+  champion_version: 2
+
+monitoring:
+  psi:
+    rooms: 0.0216
+    members: 0.0506
+    ac_hours_per_day: 0.0534
+    avg_temp_c: 6.5326
+    house_area_sqft: 0.0269
+    solar_kw: 0.0583
+  most_drifted_feature: "avg_temp_c"
+  mae_by_group:
+    'Feeder-1': 229.02
+    'Feeder-2': 39.99
+    'Feeder-3': 40.12
+  worst_served_group: "Feeder-1"
+  mae_v1_on_check: 92.37
+  mae_v2_on_check: 60.15
+  decision: "promote"
