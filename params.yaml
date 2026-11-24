@@ -1,0 +1,15 @@
+data:
+  train_path: "data/raw/train.csv"
+  later_path: "data/raw/later.csv"
+  holdout_path: "data/raw/holdout_features.csv"
+  predictions_path: "predictions/holdout_predictions.csv"
+
+mlflow:
+  tracking_uri: "sqlite:///mlflow.db"
+  experiment_name: "mp163_jaipur_electricity"
+  registered_model_name: "mp163_units_regressor"
+
+model:
+  output_path: "models/model.joblib"
+  random_state: 42
+  promotion_threshold: 0.12
