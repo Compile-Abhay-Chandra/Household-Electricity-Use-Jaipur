@@ -42,3 +42,38 @@ and deployment using MLOps practices.
 6. Containerization using Docker
 7. Deployment using Kubernetes
 8. Automated testing using GitHub Actions
+
+## Setup and Running Locally
+
+```bash
+pip install -r requirements.txt
+
+# Run tests
+python -m pytest -v
+
+# Train the model (writes models/model.joblib and logs to MLflow)
+python -m src.mp163.train
+
+# Serve predictions via FastAPI
+uvicorn app.main:app --reload
+# then POST to http://localhost:8000/predict, GET http://localhost:8000/health
+
+# View MLflow experiment tracking UI
+mlflow ui --backend-store-uri sqlite:///mlflow.db
+```
+
+Build and run with Docker instead:
+
+```bash
+docker build -t mp163-electricity .
+docker run -p 8000:8000 mp163-electricity
+```
+
+### Note on data
+
+`data/raw/train.csv` and `data/raw/later.csv` are tracked via DVC
+(`.dvc` pointer files only — no remote storage is configured yet), so a
+fresh clone will not have the raw training data available via `dvc pull`.
+`data/raw/holdout_features.csv` and the trained `models/model.joblib` are
+committed directly, so inference and the test suite work out of the box
+without needing to pull the raw data.
