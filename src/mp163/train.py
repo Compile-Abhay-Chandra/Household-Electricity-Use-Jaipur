@@ -1,4 +1,5 @@
 import hashlib
+import logging
 from pathlib import Path
 
 import joblib
@@ -16,6 +17,9 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 from src.mp163.clean import clean_train
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger(__name__)
 
 NUM_FEATURES = [
     "rooms", "members", "ac_hours_per_day",
@@ -82,10 +86,11 @@ def train_v1() -> None:
 
             mlflow.log_param("data_sha256", sha)
             mlflow.log_param("model_name", name)
+            mlflow.log_params({f"hp_{k}": v for k, v in reg.get_params().items()})
             mlflow.log_metric("val_mae", val_mae)
             mlflow.log_metric("mae_later", later_mae)
 
-            print(f"{name}: val_mae={val_mae:.2f}, mae_later={later_mae:.2f}")
+            logger.info("%s: val_mae=%.2f, mae_later=%.2f", name, val_mae, later_mae)
 
             if val_mae < best_val_mae:
                 best_val_mae = val_mae
@@ -101,6 +106,8 @@ def train_v1() -> None:
         mlflow.log_param("data_sha256", sha)
         mlflow.log_param("model_name", best_name)
         mlflow.log_param("stage", "v1_full_train")
+        mlflow.log_params({f"hp_{k}": v for k, v in candidates[best_name].get_params().items()})
+        mlflow.log_metric("best_val_mae", best_val_mae)
         mlflow.log_metric("mae_later", later_mae)
 
         mlflow.sklearn.log_model(
@@ -118,8 +125,8 @@ def train_v1() -> None:
         Path(params["model"]["output_path"]).parent.mkdir(parents=True, exist_ok=True)
         joblib.dump(v1_pipe, params["model"]["output_path"])
 
-        print(f"\nRegistered v1 ({best_name}) as version {v1_ver} (@champion)")
-        print(f"best_run_id: {run.info.run_id}")
+        logger.info("Registered v1 (%s) as version %s (@champion)", best_name, v1_ver)
+        logger.info("best_run_id: %s", run.info.run_id)
 
 
 if __name__ == "__main__":

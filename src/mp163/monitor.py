@@ -1,3 +1,4 @@
+import logging
 from pathlib import Path
 
 import joblib
@@ -11,6 +12,9 @@ from sklearn.metrics import mean_absolute_error
 
 from src.mp163.clean import clean_train
 from src.mp163.train import ALL_FEATURES, NUM_FEATURES, build_pipeline, file_sha256, load_params
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+logger = logging.getLogger(__name__)
 
 
 def compute_psi(expected: pd.Series, actual: pd.Series, bins: int = 10) -> float:
@@ -47,8 +51,8 @@ def run_monitoring_and_retrain() -> None:
     # 1. PSI per numeric feature
     psi_scores = {col: round(compute_psi(train_clean[col], later[col], 10), 4) for col in NUM_FEATURES}
     most_drifted = max(psi_scores, key=psi_scores.get)
-    print("PSI:", psi_scores)
-    print("most_drifted_feature:", most_drifted)
+    logger.info("PSI: %s", psi_scores)
+    logger.info("most_drifted_feature: %s", most_drifted)
 
     # 2. Load v1 and compute MAE per feeder on later.csv
     v1_model = mlflow.sklearn.load_model(f"models:/{reg_name}/1")
@@ -60,8 +64,8 @@ def run_monitoring_and_retrain() -> None:
         for feeder, grp in later_eval.groupby("feeder")
     }
     worst_group = max(mae_by_group, key=mae_by_group.get)
-    print("mae_by_group:", mae_by_group)
-    print("worst_served_group:", worst_group)
+    logger.info("mae_by_group: %s", mae_by_group)
+    logger.info("worst_served_group: %s", worst_group)
 
     # 3. Sort later.csv by date, split 70/30, retrain v2
     later_sorted = later.sort_values(["date", "record_id"]).reset_index(drop=True)
@@ -83,8 +87,14 @@ def run_monitoring_and_retrain() -> None:
         mlflow.log_param("data_sha256", sha)
         mlflow.log_param("stage", "v2_retrain")
         mlflow.log_param("decision", decision)
+        mlflow.log_param("most_drifted_feature", most_drifted)
+        mlflow.log_param("worst_served_feeder", worst_group)
+        mlflow.log_param("promotion_threshold", threshold)
         mlflow.log_metric("mae_v1_on_check", mae_v1_check)
         mlflow.log_metric("mae_v2_on_check", mae_v2_check)
+        mlflow.log_metric("rel_improvement", rel_improvement)
+        mlflow.log_metrics({f"psi_{col}": val for col, val in psi_scores.items()})
+        mlflow.log_metrics({f"mae_feeder_{feeder}": val for feeder, val in mae_by_group.items()})
 
         mlflow.sklearn.log_model(
             v2_model,
@@ -116,10 +126,10 @@ def run_monitoring_and_retrain() -> None:
     Path(pred_path).parent.mkdir(parents=True, exist_ok=True)
     out.to_csv(pred_path, index=False)
 
-    print(f"\nmae_v1_on_check: {mae_v1_check:.2f}")
-    print(f"mae_v2_on_check: {mae_v2_check:.2f}")
-    print(f"decision: {decision} (champion_version={champion_version})")
-    print(f"Saved {len(out)} predictions to {pred_path}")
+    logger.info("mae_v1_on_check: %.2f", mae_v1_check)
+    logger.info("mae_v2_on_check: %.2f", mae_v2_check)
+    logger.info("decision: %s (champion_version=%s)", decision, champion_version)
+    logger.info("Saved %d predictions to %s", len(out), pred_path)
 
 
 if __name__ == "__main__":
