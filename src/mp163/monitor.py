@@ -31,6 +31,24 @@ def compute_psi(expected: pd.Series, actual: pd.Series, bins: int = 10) -> float
     return float(np.sum((act_pct - exp_pct) * np.log(act_pct / exp_pct)))
 
 
+def should_promote(mae_v1: float, mae_v2: float, threshold: float) -> bool:
+    """Check whether the retrained model meets the promotion threshold."""
+
+    if mae_v1 <= 0:
+        raise ValueError("Baseline MAE must be greater than zero")
+
+    if mae_v2 < 0:
+        raise ValueError("New model MAE cannot be negative")
+
+    if not 0 <= threshold <= 1:
+        raise ValueError("Threshold must be between 0 and 1")
+
+    improvement = (mae_v1 - mae_v2) / mae_v1
+
+    return improvement >= threshold
+
+
+
 def run_monitoring_and_retrain() -> None:
     params = load_params()
     train_path = params["data"]["train_path"]
@@ -82,7 +100,7 @@ def run_monitoring_and_retrain() -> None:
         mae_v1_check = mean_absolute_error(later_30["units_kwh"], v1_model.predict(later_30[ALL_FEATURES]))
         mae_v2_check = mean_absolute_error(later_30["units_kwh"], v2_model.predict(later_30[ALL_FEATURES]))
         rel_improvement = (mae_v1_check - mae_v2_check) / mae_v1_check
-        decision = "promote" if rel_improvement >= threshold else "keep"
+        decision = "promote" if should_promote(mae_v1_check, mae_v2_check, threshold) else "keep"
 
         mlflow.log_param("data_sha256", sha)
         mlflow.log_param("stage", "v2_retrain")
