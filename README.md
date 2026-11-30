@@ -8,7 +8,7 @@
 - S24CSEU1904 — Raunit Singh
 - S24CSEU2593 — Abhijeet Singh
 - S24CSEU1931 — Abhay Chandra
-- S24CSEU1906 — Krish Kumar
+- S24CSEU1906 — Krish kumar
 - S24CSEU2667 — Bhoomi Chaudhary
 
 ## Project Overview
